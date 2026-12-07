@@ -33,30 +33,22 @@ project(electrical C CXX ASM)
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
 
-# Add executable. Default name is the project name, version 0.1
+# ---- FreeRTOS kernel (Raspberry Pi fork, has the RP2350 ports) ----
+# Override with -DFREERTOS_KERNEL_PATH=/path/to/FreeRTOS-Kernel to use a local copy.
+if (NOT FREERTOS_KERNEL_PATH AND DEFINED ENV{FREERTOS_KERNEL_PATH})
+    set(FREERTOS_KERNEL_PATH $ENV{FREERTOS_KERNEL_PATH})
+endif()
+if (NOT FREERTOS_KERNEL_PATH)
+    include(FetchContent)
+    FetchContent_Declare(freertos_kernel
+        GIT_REPOSITORY https://github.com/raspberrypi/FreeRTOS-Kernel.git
+        GIT_TAG        4f7299d6ea746b27a9dd19e87af568e34bd65b15
+        SOURCE_SUBDIR  do-not-add-subdirectory   # we use the port's import script instead
+    )
+    FetchContent_MakeAvailable(freertos_kernel)
+    set(FREERTOS_KERNEL_PATH ${freertos_kernel_SOURCE_DIR})
+endif()
+include(${FREERTOS_KERNEL_PATH}/portable/ThirdParty/GCC/RP2350_ARM_NTZ/FreeRTOS_Kernel_import.cmake)
 
+# The firmware target is defined in src/CMakeLists.txt
 add_subdirectory(src)
-
-add_executable(electrical src/main.c
-
-)
-
-
-pico_set_program_name(electrical "electrical")
-pico_set_program_version(electrical "0.1")
-
-# Modify the below lines to enable/disable output over UART/USB
-pico_enable_stdio_uart(electrical 0)
-pico_enable_stdio_usb(electrical 0)
-
-# Add the standard library to the build
-target_link_libraries(electrical
-        pico_stdlib)
-
-# Add the standard include files to the build
-target_include_directories(electrical PRIVATE
-        ${CMAKE_CURRENT_LIST_DIR}
-)
-
-pico_add_extra_outputs(electrical)
-
